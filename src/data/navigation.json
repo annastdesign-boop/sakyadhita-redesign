@@ -6,6 +6,7 @@
     {
       "key": "resources", "label": "Resources", "href": "/publications",
       "submenu": [
+        { "label": "Blog", "href": "/blog" },
         { "label": "Newsletters", "href": "/newsletters" },
         { "label": "Publications", "href": "/publications" },
         { "label": "Ordination Issue", "href": "/ordination-issue" }
