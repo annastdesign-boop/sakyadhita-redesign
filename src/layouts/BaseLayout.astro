@@ -59,6 +59,9 @@ const canonicalURL = new URL(Astro.url.pathname, Astro.site)
       href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&family=League+Spartan:wght@400;500;600;700&display=swap"
     />
 
+    <!-- Cloudflare Turnstile: invisible bot check for the newsletter forms -->
+    <script is:inline src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+
     <slot name="head" />
   </head>
   <body>

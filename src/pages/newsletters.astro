@@ -8,6 +8,7 @@
  * stable paths under this site during content migration.
  */
 import BaseLayout from '../layouts/BaseLayout.astro'
+import { TURNSTILE_SITE_KEY } from '../scripts/newsletter'
 const modules = import.meta.glob('../content/newsletters/*.json', { eager: true })
 const issues = Object.values(modules)
   .map((m: any) => m.default)
@@ -99,13 +100,13 @@ const INITIAL_SHOWN = 16
       <button class="sub-modal__close" type="button" aria-label="Close" data-close>&times;</button>
       <div class="eyebrow">STAY IN TOUCH</div>
       <h2 id="sub-modal-title">Subscribe to our newsletter</h2>
-      <form id="sub-form" name="newsletter" method="POST" data-netlify="true" netlify-honeypot="bot-field">
-        <input type="hidden" name="form-name" value="newsletter" />
+      <form id="sub-form" name="newsletter" method="POST" action="/api/subscribe">
         <p hidden aria-hidden="true"><label>Don't fill this out: <input name="bot-field" /></label></p>
         <label for="sub-name">Full name</label>
         <input id="sub-name" name="fullName" type="text" required placeholder="Your name" />
         <label for="sub-email" style="margin-top: 8px;">Email address</label>
         <input id="sub-email" name="email" type="email" required placeholder="you@email.com" />
+        <div class="cf-turnstile" data-sitekey={TURNSTILE_SITE_KEY} data-appearance="interaction-only" data-size="flexible"></div>
         <button type="submit" class="btn btn--primary btn--lg">Subscribe</button>
       </form>
       <div class="sub-modal__done" id="sub-done" hidden>
@@ -226,7 +227,8 @@ const INITIAL_SHOWN = 16
       document.getElementById('show-all-wrap')!.style.display = 'none'
     })
 
-    // ── Subscribe modal (placeholder until connected to a real list) ──
+    // ── Subscribe modal → /api/subscribe (Turnstile-checked) → Subscribers sheet ──
+    import { submitNewsletter } from '../scripts/newsletter'
     const modal = document.getElementById('sub-modal')!
     const openBtn = document.getElementById('nl-subscribe-btn')
     const form = document.getElementById('sub-form') as HTMLFormElement | null
@@ -252,15 +254,7 @@ const INITIAL_SHOWN = 16
       const btn = form.querySelector('button')!
       btn.textContent = 'Sending…'
       try {
-        const data = new FormData(form)
-        const body = new URLSearchParams()
-        data.forEach((v, k) => body.append(k, String(v)))
-        const res = await fetch('/', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-          body: body.toString(),
-        })
-        if (!res.ok) throw new Error()
+        await submitNewsletter(form)
         form.hidden = true
         done.hidden = false
       } catch {

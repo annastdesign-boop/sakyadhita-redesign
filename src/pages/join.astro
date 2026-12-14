@@ -9,6 +9,7 @@
  * live PayPal checkout is a separate, deliberate step.
  */
 import BaseLayout from '../layouts/BaseLayout.astro'
+import { TURNSTILE_SITE_KEY } from '../scripts/newsletter'
 import joinPage from '../data/pages/join.json'
 
 /* Benefit-card icons stay in code — matched to the cards in join.json by order. */
@@ -181,11 +182,11 @@ const benefitIcons = [
       <div class="eyebrow">{joinPage.newsletter.eyebrow}</div>
       <h2 class="h-section" style="margin: 12px 0 6px;">{joinPage.newsletter.heading}</h2>
       <p class="muted" style="margin-bottom: 18px;">{joinPage.newsletter.text}</p>
-      <form class="el-form" id="join-newsletter" name="newsletter" method="POST" data-netlify="true" netlify-honeypot="bot-field" style="max-width: 480px; margin: 0 auto;">
-        <input type="hidden" name="form-name" value="newsletter" />
+      <form class="el-form" id="join-newsletter" name="newsletter" method="POST" action="/api/subscribe" style="max-width: 480px; margin: 0 auto;">
         <p hidden aria-hidden="true"><label>Don't fill this out: <input name="bot-field" /></label></p>
         <input type="text" name="fullName" required placeholder="Your name" aria-label="Full name" />
         <input type="email" name="email" required placeholder="you@email.com" aria-label="Email address" />
+        <div class="cf-turnstile" data-sitekey={TURNSTILE_SITE_KEY} data-appearance="interaction-only" data-size="flexible"></div>
         <button type="submit" class="btn btn--primary">{joinPage.newsletter.buttonLabel}</button>
       </form>
     </div>
@@ -194,6 +195,7 @@ const benefitIcons = [
   <script type="application/json" id="join-copy" set:html={JSON.stringify(joinPage.success)} />
   <script>
     import { validateForm } from '../scripts/forms'
+    import { submitNewsletter } from '../scripts/newsletter'
 
     /** Editable thank-you copy (from src/data/pages/join.json). */
     const joinCopy = JSON.parse(document.getElementById('join-copy')?.textContent || '{}')
@@ -480,15 +482,7 @@ const benefitIcons = [
       const input = nl.querySelector('input[name="email"]') as HTMLInputElement
       btn.textContent = '…'
       try {
-        const data = new FormData(nl)
-        const body = new URLSearchParams()
-        data.forEach((v, k) => body.append(k, String(v)))
-        const res = await fetch('/', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-          body: body.toString(),
-        })
-        if (!res.ok) throw new Error()
+        await submitNewsletter(nl)
         input.value = ''
         btn.textContent = 'Thanks ✓'
       } catch {

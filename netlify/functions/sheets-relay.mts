@@ -9,8 +9,7 @@ import type { Context } from '@netlify/functions'
  * forwards the payload to Apps Script itself, following redirects.
  *
  * The Apps Script web app URL lives in the SHEETS_WEBAPP_URL env var.
- * Newsletter signups go to a separate Apps Script (Subscribers tab) whose
- * URL lives in SUBSCRIBERS_WEBAPP_URL.
+ * Newsletter signups no longer come through here: see subscribe.mts.
  */
 export default async (req: Request, _context: Context) => {
   const body = await req.text()
@@ -18,7 +17,14 @@ export default async (req: Request, _context: Context) => {
   try {
     formName = JSON.parse(body).form_name ?? ''
   } catch {}
-  const envKey = formName === 'newsletter' ? 'SUBSCRIBERS_WEBAPP_URL' : 'SHEETS_WEBAPP_URL'
+  // Newsletter signups now go through /api/subscribe (Turnstile-checked).
+  // Anything still arriving here as a Netlify "newsletter" form submission
+  // was posted directly by a bot, so it never reaches the sheet.
+  if (formName === 'newsletter') {
+    console.log('ignored direct newsletter submission (bot path)')
+    return new Response('ok', { status: 200 })
+  }
+  const envKey = 'SHEETS_WEBAPP_URL'
   const url = Netlify.env.get(envKey)
   if (!url) {
     console.error(`${envKey} is not set`)
