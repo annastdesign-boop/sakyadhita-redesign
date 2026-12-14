@@ -10,8 +10,8 @@
 import BaseLayout from '../layouts/BaseLayout.astro'
 import { TURNSTILE_SITE_KEY } from '../scripts/newsletter'
 const modules = import.meta.glob('../content/newsletters/*.json', { eager: true })
-const issues = Object.values(modules)
-  .map((m: any) => m.default)
+const issues = Object.entries(modules)
+  .map(([path, m]: [string, any]) => ({ ...m.default, slug: path.split('/').pop()!.replace('.json', '') }))
   .sort((a: any, b: any) => (b.sort ?? 0) - (a.sort ?? 0))
 
 const totalIssues = issues.length
@@ -62,7 +62,8 @@ const INITIAL_SHOWN = 16
       <div class="issue-grid">
         {
           issues.map((issue: any, i: number) => (
-            <div class:list={['issue', i >= INITIAL_SHOWN && 'issue--more']}>
+            <div class:list={['issue', i >= INITIAL_SHOWN && 'issue--more', issue.archive && 'issue--page']}>
+              {issue.archive && <a class="issue-link" href={`/newsletters/${issue.slug}`} aria-label={`Read ${issue.title}, ${issue.year}`}></a>}
               {issue.img ? (
                 <div class="cv" style={`background-image:url('${issue.img}');`}>
                   <span class="yr-stamp">{issue.year}</span>
@@ -76,9 +77,11 @@ const INITIAL_SHOWN = 16
               )}
               <div class="body">
                 <div class="ttl-line">{issue.title}</div>
-                <a class="dl" href={issue.pdf} target="_blank" rel="noopener noreferrer">
-                  See PDF →
-                </a>
+                {issue.archive ? (
+                  <a class="dl" href={`/newsletters/${issue.slug}`}>Read issue →</a>
+                ) : (
+                  <a class="dl" href={issue.pdf} target="_blank" rel="noopener noreferrer">See PDF →</a>
+                )}
               </div>
             </div>
           ))
@@ -288,6 +291,10 @@ const INITIAL_SHOWN = 16
       display: flex; flex-direction: column;
     }
     .issue:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
+    /* Issues with their own reader page: the whole card is clickable */
+    .issue--page { position: relative; }
+    .issue--page .issue-link { position: absolute; inset: 0; z-index: 1; border-radius: inherit; }
+    .issue--page .dl { position: relative; z-index: 2; }
     /* Extra volumes stay in the same grid so rows never break — hidden in
        place until "Show all" removes this class. Must come after `.issue`
        (same specificity) to override its display:flex. */

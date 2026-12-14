@@ -1,0 +1,145 @@
+---
+/**
+ * /newsletters/<issue> — one page per newsletter issue that has been
+ * uploaded to the Internet Archive (the issue's "archive" field).
+ * The page-turning reader and the download are both served by
+ * archive.org, so reading an issue costs no Netlify bandwidth.
+ */
+import BaseLayout from '../../layouts/BaseLayout.astro'
+
+export function getStaticPaths() {
+  const mods = import.meta.glob('../../content/newsletters/*.json', { eager: true })
+  const all = Object.entries(mods)
+    .map(([path, m]: [string, any]) => ({ ...m.default, slug: path.split('/').pop()!.replace('.json', '') }))
+    .filter((i: any) => i.archive)
+    .sort((a: any, b: any) => (a.sort ?? 0) - (b.sort ?? 0))
+  return all.map((issue: any, i: number) => ({
+    params: { slug: issue.slug },
+    props: { issue, prev: all[i - 1] ?? null, next: all[i + 1] ?? null, all },
+  }))
+}
+
+const { issue, prev, next, all } = Astro.props as any
+const label = (i: any) => (i.vol || i.title).replace(' · ', ', ').replace(/VOL/, 'Vol.').replace(/NO/, 'No.')
+const volLabel = label(issue)
+const embed = `https://archive.org/embed/${issue.archive}`
+const details = `https://archive.org/details/${issue.archive}`
+const download = `https://archive.org/download/${issue.archive}/${issue.archive}.pdf`
+const more = all.filter((x: any) => x.slug !== issue.slug).reverse().slice(0, 4)
+---
+
+<BaseLayout
+  title={`Sakyadhita Newsletter ${volLabel} (${issue.year}) · Sakyadhita`}
+  description={issue.desc}
+  active="resources"
+  ogImage={issue.img}
+>
+  <div class="shell">
+    <div class="crumb">
+      <a href="/resources">Resources</a><span class="sep">/</span><a href="/newsletters">Newsletters</a><span class="sep">/</span>{volLabel}
+    </div>
+  </div>
+
+  <section class="hero-compact nl-issue-hero">
+    <div class="shell">
+      <div class="eyebrow">SAKYADHITA NEWSLETTER · {issue.year}</div>
+      <h1 class="h-display">{volLabel}</h1>
+      {issue.desc && <p class="lede">{issue.desc}</p>}
+      <div class="nl-issue-ctas">
+        <a class="btn btn--primary" href={download} download>Download PDF <span class="arr">↓</span></a>
+        <a class="btn btn--ghost" href={details} target="_blank" rel="noopener noreferrer">View fullscreen <span class="arr">↗</span></a>
+      </div>
+    </div>
+  </section>
+
+  <section class="nl-reader-section">
+    <div class="shell">
+      <div class="nl-reader">
+        <iframe
+          src={embed}
+          title={`Sakyadhita Newsletter ${volLabel} (${issue.year}): page-turning reader`}
+          loading="lazy"
+          allowfullscreen
+        ></iframe>
+      </div>
+      <nav class="nl-issue-nav" aria-label="Other issues">
+        {prev ? <a href={`/newsletters/${prev.slug}`}>← {label(prev)} ({prev.year})</a> : <span></span>}
+        {next ? <a href={`/newsletters/${next.slug}`}>{label(next)} ({next.year}) →</a> : <span></span>}
+      </nav>
+    </div>
+  </section>
+
+  {more.length > 0 && (
+    <section class="nl-more">
+      <div class="shell">
+        <div class="nl-more-head">
+          <h2>More from the archive</h2>
+          <a href="/newsletters">All newsletters →</a>
+        </div>
+        <div class="nl-more-grid">
+          {more.map((m: any) => (
+            <a class="nl-more-card" href={`/newsletters/${m.slug}`}>
+              {m.img ? (
+                <span class="cv" style={`background-image:url('${m.img}');`}></span>
+              ) : (
+                <span class="cv cv--plain" style={`--c1:${m.c1}; --c2:${m.c2};`}></span>
+              )}
+              <span class="t">{label(m)}</span>
+              <span class="y">{m.year}</span>
+            </a>
+          ))}
+        </div>
+      </div>
+    </section>
+  )}
+
+  <style>
+    .nl-issue-hero { padding-bottom: 40px; }
+    .nl-issue-hero .lede { max-width: 70ch; }
+    .nl-issue-ctas { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-top: 28px; }
+
+    .nl-reader-section { padding: 0 0 64px; }
+    .nl-reader {
+      background: #1d1a26;
+      border-radius: var(--r-lg);
+      overflow: hidden;
+      box-shadow: var(--shadow-lg);
+      height: min(82vh, 900px);
+      min-height: 520px;
+    }
+    .nl-reader iframe { width: 100%; height: 100%; border: 0; display: block; }
+
+    .nl-issue-nav {
+      display: flex; justify-content: space-between; gap: 16px;
+      margin-top: 20px; font-weight: 600; font-size: 14.5px;
+    }
+    .nl-issue-nav a { color: var(--purple); }
+
+    .nl-more { padding: 56px 0 80px; background: var(--bg-section); }
+    .nl-more-head { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; margin-bottom: 24px; flex-wrap: wrap; }
+    .nl-more-head h2 { font-family: var(--font-title); font-weight: 700; font-size: 28px; color: var(--ink); }
+    .nl-more-head a { color: var(--purple); font-weight: 600; font-size: 14.5px; }
+    .nl-more-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; }
+    .nl-more-card {
+      background: #fff; border: 1px solid var(--border); border-radius: var(--r-md);
+      padding: 14px; display: flex; flex-direction: column; gap: 4px;
+      transition: transform .15s, box-shadow .2s;
+    }
+    .nl-more-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
+    .nl-more-card .cv {
+      aspect-ratio: 4/3; border-radius: 8px; margin-bottom: 8px;
+      background-size: 110% auto; background-position: center top; background-color: #ECDDC5;
+    }
+    .nl-more-card .cv--plain { background: linear-gradient(135deg, var(--c1, #BB8FDB), var(--c2, #F39A6C)); }
+    .nl-more-card .t { font-weight: 600; font-size: 14.5px; color: var(--ink); }
+    .nl-more-card .y { font-size: 13px; color: var(--ink-subtle); }
+
+    @media (max-width: 900px) {
+      .nl-more-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 640px) {
+      .nl-reader { height: 75vh; min-height: 460px; border-radius: var(--r-md); }
+      .nl-issue-nav { flex-direction: column; }
+    }
+  </style>
+</BaseLayout>

@@ -1196,9 +1196,10 @@ collections:
       - { name: c1, label: "Cover colour 1 (e.g. #4F3E81)", widget: string, required: false }
       - { name: c2, label: "Cover colour 2", widget: string, required: false }
       - { name: pdf, label: "PDF (upload or link)", widget: file, required: false }
+      - { name: archive, label: "Internet Archive ID (e.g. sakyadhita-newsletter-1991-vol-2-no-1) — gives the issue its own page with a page-turning reader + download", widget: string, required: false }
       - { name: featured, label: "Featured in the top carousel?", widget: boolean, required: false }
       - { name: eyebrow, label: "Carousel small label (e.g. LATEST ISSUE · 2026)", widget: string, required: false }
-      - { name: desc, label: "Carousel description", widget: text, required: false }
+      - { name: desc, label: "Description (shown on the issue page, and in the carousel if featured)", widget: text, required: false }
       - { name: cta, label: "Carousel button text (e.g. Read latest issue (PDF))", widget: string, required: false }
 
   # ── PUBLICATIONS — one entry per card ─────────────────────────
