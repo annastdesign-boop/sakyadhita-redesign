@@ -1,17 +1,18 @@
 import type { Config, Context } from '@netlify/functions'
 
 /**
- * Newsletter signup endpoint: POST /api/subscribe
+ * Newsletter bot check: POST /api/subscribe
  *
- * 1. Checks the Cloudflare Turnstile token (blocks the bot that abused
- *    the form for "subscription bombing", Oct–Dec 2026).
- * 2. Records the signup in Netlify Forms → "newsletter", exactly as the
- *    form did before. Make.com watches that form and adds every signup
- *    to Constant Contact — don't rename the form or its fields.
+ * Checks the Cloudflare Turnstile token (blocks the bot that abused the
+ * form for "subscription bombing", Oct–Dec 2026) and, if it passes,
+ * returns the "verified" value. The browser then submits the form to
+ * Netlify Forms → "newsletter" as before (see src/scripts/newsletter.ts).
+ * Make.com watches that form and adds every signup to Constant Contact —
+ * don't rename the form or its fields.
  *
- * The extra field "verified" is filled in only here, never on the page,
- * so a Make.com filter "verified = NEWSLETTER_VERIFIED_TOKEN" can drop
- * anything a bot posts straight to Netlify Forms.
+ * Only checked signups carry "verified", so a Make.com filter
+ * "verified = NEWSLETTER_VERIFIED_TOKEN" drops bot posts made straight
+ * to Netlify Forms.
  *
  * Env vars: TURNSTILE_SECRET_KEY, NEWSLETTER_VERIFIED_TOKEN
  */
@@ -60,28 +61,10 @@ export default async (req: Request, context: Context) => {
     return json({ ok: false, error: 'verification-unavailable' }, 502)
   }
 
-  // 2. Record it in Netlify Forms → "newsletter" (→ Make.com → Constant Contact).
-  try {
-    const body = new URLSearchParams({
-      'form-name': 'newsletter',
-      fullName,
-      email,
-      verified: Netlify.env.get('NEWSLETTER_VERIFIED_TOKEN') || 'yes',
-    })
-    const res = await fetch(new URL('/', req.url), {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: body.toString(),
-      redirect: 'manual',
-    })
-    if (res.status >= 400) throw new Error(`Netlify Forms answered ${res.status}`)
-    console.log('subscribe: recorded in Netlify Forms')
-  } catch (err) {
-    console.error('subscribe: Netlify Forms save failed', err)
-    return json({ ok: false, error: 'save-failed' }, 502)
-  }
-
-  return json({ ok: true })
+  // 2. Passed: hand back the 'verified' value. The visitor's browser then
+  //    submits the form to Netlify Forms itself (a server-side submission
+  //    gets marked as spam by Netlify and never reaches Make.com).
+  return json({ ok: true, verified: Netlify.env.get('NEWSLETTER_VERIFIED_TOKEN') || 'yes' })
 }
 
 function json(body: unknown, status = 200) {

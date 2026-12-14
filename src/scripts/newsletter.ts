@@ -3,9 +3,10 @@
  *
  * Each form contains a Cloudflare Turnstile widget (<div class="cf-turnstile">),
  * which adds a hidden "cf-turnstile-response" token to the form. We send the
- * form to /api/subscribe (netlify/functions/subscribe.mts), which verifies
- * the token and then records the signup in Netlify Forms → "newsletter".
- * Make.com watches that form and adds each signup to Constant Contact.
+ * token to /api/subscribe (netlify/functions/subscribe.mts) for checking;
+ * if it passes, the browser submits the signup to Netlify Forms →
+ * "newsletter" as before. Make.com watches that form and adds each
+ * signup to Constant Contact.
  */
 
 declare global {
@@ -31,10 +32,26 @@ async function waitForToken(form: HTMLFormElement): Promise<string> {
 export async function submitNewsletter(form: HTMLFormElement): Promise<void> {
   const token = await waitForToken(form)
   if (!token) throw new Error('verification')
-  const body = new URLSearchParams()
-  new FormData(form).forEach((v, k) => body.append(k, String(v)))
+  const fields = new FormData(form)
   try {
-    const res = await fetch('/api/subscribe', {
+    // 1. Bot check (Cloudflare Turnstile), done by the website.
+    const check = await fetch('/api/subscribe', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams(fields as any).toString(),
+    })
+    const result = (await check.json().catch(() => ({}))) as { ok?: boolean; verified?: string }
+    if (!check.ok || !result.ok) throw new Error('verification')
+
+    // 2. Passed: submit to Netlify Forms → "newsletter" from the browser,
+    //    exactly as before (Make.com picks it up for Constant Contact).
+    const body = new URLSearchParams()
+    body.set('form-name', 'newsletter')
+    body.set('bot-field', String(fields.get('bot-field') || ''))
+    body.set('fullName', String(fields.get('fullName') || ''))
+    body.set('email', String(fields.get('email') || ''))
+    body.set('verified', result.verified || '')
+    const res = await fetch('/', {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
       body: body.toString(),
