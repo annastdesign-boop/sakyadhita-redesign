@@ -100,7 +100,9 @@ const INITIAL_SHOWN = 16
       <button class="sub-modal__close" type="button" aria-label="Close" data-close>&times;</button>
       <div class="eyebrow">STAY IN TOUCH</div>
       <h2 id="sub-modal-title">Subscribe to our newsletter</h2>
-      <form id="sub-form" name="newsletter" method="POST" action="/api/subscribe">
+      <form id="sub-form" name="newsletter" method="POST" action="/api/subscribe" data-netlify="true" netlify-honeypot="bot-field">
+        <input type="hidden" name="form-name" value="newsletter" />
+        <input type="hidden" name="verified" />
         <p hidden aria-hidden="true"><label>Don't fill this out: <input name="bot-field" /></label></p>
         <label for="sub-name">Full name</label>
         <input id="sub-name" name="fullName" type="text" required placeholder="Your name" />
@@ -227,7 +229,7 @@ const INITIAL_SHOWN = 16
       document.getElementById('show-all-wrap')!.style.display = 'none'
     })
 
-    // ── Subscribe modal → /api/subscribe (Turnstile-checked) → Subscribers sheet ──
+    // ── Subscribe modal → /api/subscribe (Turnstile check) → Netlify Forms → Make → Constant Contact ──
     import { submitNewsletter } from '../scripts/newsletter'
     const modal = document.getElementById('sub-modal')!
     const openBtn = document.getElementById('nl-subscribe-btn')

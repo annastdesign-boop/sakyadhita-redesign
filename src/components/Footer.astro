@@ -4,8 +4,9 @@
  * and a newsletter signup box.
  * All text and links live in src/data/footer.json (editable in the CMS).
  *
- * The newsletter box posts to /api/subscribe (Turnstile bot check) and
- * lands in the Subscribers tab of the members Google Sheet.
+ * The newsletter box posts to /api/subscribe (Turnstile bot check), which
+ * then records it in Netlify Forms → "newsletter" (picked up by Make.com
+ * and added to Constant Contact).
  */
 import footer from '../data/footer.json'
 import { TURNSTILE_SITE_KEY } from '../scripts/newsletter'
@@ -57,7 +58,9 @@ const ICONS: Record<string, string> = {
       <div class="footer-news">
         <h4>{footer.newsletter.title}</h4>
         <p>{footer.newsletter.text}</p>
-        <form id="footer-newsletter" name="newsletter" method="POST" action="/api/subscribe">
+        <form id="footer-newsletter" name="newsletter" method="POST" action="/api/subscribe" data-netlify="true" netlify-honeypot="bot-field">
+          <input type="hidden" name="form-name" value="newsletter" />
+          <input type="hidden" name="verified" />
           <p hidden aria-hidden="true"><label>Don't fill this out: <input name="bot-field" /></label></p>
           <input class="nl-name" type="text" name="fullName" placeholder="Your name" aria-label="Full name" required />
           <div class="nl-pill">
@@ -77,7 +80,7 @@ const ICONS: Record<string, string> = {
 </footer>
 
 <script>
-  // Newsletter signups → /api/subscribe (Turnstile-checked) → Subscribers sheet.
+  // Newsletter signups → /api/subscribe (Turnstile check) → Netlify Forms → Make.com → Constant Contact.
   import { submitNewsletter } from '../scripts/newsletter'
   const form = document.getElementById('footer-newsletter') as HTMLFormElement | null
   form?.addEventListener('submit', async (e) => {

@@ -3,16 +3,17 @@ import type { Config, Context } from '@netlify/functions'
 /**
  * Newsletter signup endpoint: POST /api/subscribe
  *
- * Replaces the old Netlify Forms path for the "newsletter" form, which a
- * bot abused to sign up hundreds of addresses without consent
- * ("subscription bombing", Oct–Dec 2026).
+ * 1. Checks the Cloudflare Turnstile token (blocks the bot that abused
+ *    the form for "subscription bombing", Oct–Dec 2026).
+ * 2. Records the signup in Netlify Forms → "newsletter", exactly as the
+ *    form did before. Make.com watches that form and adds every signup
+ *    to Constant Contact — don't rename the form or its fields.
  *
- * Every signup must carry a Cloudflare Turnstile token that we verify
- * server-side before anything is saved. Valid signups go straight to the
- * "Subscribers" tab via the Apps Script web app (SUBSCRIBERS_WEBAPP_URL),
- * which also skips duplicate emails.
+ * The extra field "verified" is filled in only here, never on the page,
+ * so a Make.com filter "verified = NEWSLETTER_VERIFIED_TOKEN" can drop
+ * anything a bot posts straight to Netlify Forms.
  *
- * Env vars: TURNSTILE_SECRET_KEY, SUBSCRIBERS_WEBAPP_URL
+ * Env vars: TURNSTILE_SECRET_KEY, NEWSLETTER_VERIFIED_TOKEN
  */
 export default async (req: Request, context: Context) => {
   if (req.method !== 'POST') return json({ ok: false, error: 'method' }, 405)
@@ -34,13 +35,12 @@ export default async (req: Request, context: Context) => {
   }
 
   const secret = Netlify.env.get('TURNSTILE_SECRET_KEY')
-  const sheetUrl = Netlify.env.get('SUBSCRIBERS_WEBAPP_URL')
-  if (!secret || !sheetUrl) {
-    console.error('subscribe: missing TURNSTILE_SECRET_KEY or SUBSCRIBERS_WEBAPP_URL')
+  if (!secret) {
+    console.error('subscribe: missing TURNSTILE_SECRET_KEY')
     return json({ ok: false, error: 'not-configured' }, 500)
   }
 
-  // Verify the Turnstile token with Cloudflare.
+  // 1. Verify the Turnstile token with Cloudflare.
   const token = String(form.get('cf-turnstile-response') || '')
   if (!token || token.length > 2048) return json({ ok: false, error: 'verification' }, 403)
   try {
@@ -60,23 +60,24 @@ export default async (req: Request, context: Context) => {
     return json({ ok: false, error: 'verification-unavailable' }, 502)
   }
 
-  // Save to the Subscribers tab (same payload shape Netlify webhooks use).
+  // 2. Record it in Netlify Forms → "newsletter" (→ Make.com → Constant Contact).
   try {
-    const res = await fetch(sheetUrl, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        form_name: 'newsletter',
-        id: 'web-' + crypto.randomUUID(),
-        created_at: new Date().toISOString(),
-        data: { fullName, email },
-      }),
-      redirect: 'follow',
+    const body = new URLSearchParams({
+      'form-name': 'newsletter',
+      fullName,
+      email,
+      verified: Netlify.env.get('NEWSLETTER_VERIFIED_TOKEN') || 'yes',
     })
-    const text = (await res.text()).slice(0, 40)
-    console.log('subscribe: saved, sheet said:', text)
+    const res = await fetch(new URL('/', req.url), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: body.toString(),
+      redirect: 'manual',
+    })
+    if (res.status >= 400) throw new Error(`Netlify Forms answered ${res.status}`)
+    console.log('subscribe: recorded in Netlify Forms')
   } catch (err) {
-    console.error('subscribe: sheet save failed', err)
+    console.error('subscribe: Netlify Forms save failed', err)
     return json({ ok: false, error: 'save-failed' }, 502)
   }
 

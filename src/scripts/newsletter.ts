@@ -4,7 +4,8 @@
  * Each form contains a Cloudflare Turnstile widget (<div class="cf-turnstile">),
  * which adds a hidden "cf-turnstile-response" token to the form. We send the
  * form to /api/subscribe (netlify/functions/subscribe.mts), which verifies
- * the token before saving the signup to the Subscribers sheet.
+ * the token and then records the signup in Netlify Forms → "newsletter".
+ * Make.com watches that form and adds each signup to Constant Contact.
  */
 
 declare global {
