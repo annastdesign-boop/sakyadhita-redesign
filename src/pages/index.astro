@@ -269,6 +269,9 @@ const branchesMap = {
         <p class="muted" style="max-width:62ch;">
           <Fragment set:html={homePage.branches.text} />
         </p>
+        <div style="margin-top:20px;">
+          <a class="btn btn--white" href={homePage.branches.cta.href} style="border:1px solid var(--border);">{homePage.branches.cta.label} <span class="arr">→</span></a>
+        </div>
       </div>
       <div class="map-wrap" id="home-map">
         <div class="map-popup" id="map-popup">
@@ -278,9 +281,6 @@ const branchesMap = {
           <p></p>
           <div class="plinks"></div>
         </div>
-      </div>
-      <div style="text-align:center; margin-top:24px;">
-        <a class="btn btn--white" href={homePage.branches.cta.href} style="border:1px solid var(--border);">{homePage.branches.cta.label} <span class="arr">→</span></a>
       </div>
     </div>
   </section>

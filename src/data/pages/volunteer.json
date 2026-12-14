@@ -9,7 +9,25 @@
     "eyebrow": "GET INVOLVED · VOLUNTEER",
     "title": "Sakyadhita runs on volunteers",
     "lede": "We're a 501(c)3 non-profit, entirely volunteer-run. 15 committees need help — from translation to web development to conference planning.",
-    "buttonLabel": "Apply to become a volunteer"
+    "buttonLabel": "Apply to become a volunteer",
+    "images": [
+      {
+        "src": "/uploads/Ayo Sharon Ann sakyadhita conference.jpg",
+        "alt": "Sakyadhita volunteers at a conference"
+      },
+      {
+        "src": "/uploads/conf18-seoul.jpg",
+        "alt": "Participants of the 18th Sakyadhita Conference in Seoul"
+      },
+      {
+        "src": "/uploads/cultural-performance.jpg",
+        "alt": "Cultural performance at a Sakyadhita conference"
+      },
+      {
+        "src": "/uploads/highlights.jpg",
+        "alt": "Conference hall during a Sakyadhita conference"
+      }
+    ]
   },
   "committees": {
     "eyebrow": "15 COMMITTEES",

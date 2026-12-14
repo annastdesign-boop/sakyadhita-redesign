@@ -26,6 +26,16 @@ const committees = volunteerPage.interests
         <a class="btn btn--primary btn--lg" href="#apply">{volunteerPage.hero.buttonLabel} <span class="arr">→</span></a>
       </div>
     </div>
+    {volunteerPage.hero.images?.length > 0 && (
+      <>
+        <div class="photo-row">
+          {volunteerPage.hero.images.map((img: any) => (
+            <figure><img loading="lazy" src={img.src} alt={img.alt} style={img.objectPosition ? `object-position: ${img.objectPosition};` : undefined} /></figure>
+          ))}
+        </div>
+        <div class="photo-dots" aria-hidden="true"></div>
+      </>
+    )}
   </section>
 
   <section class="committees">
@@ -160,6 +170,10 @@ const committees = volunteerPage.interests
       </div>
     </div>
   </section>
+
+  <script>
+    import '../scripts/photo-row'
+  </script>
 
   <script type="application/json" id="volunteer-copy" set:html={JSON.stringify(volunteerPage.success)} />
   <script>

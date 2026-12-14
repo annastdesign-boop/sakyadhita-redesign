@@ -522,7 +522,7 @@ collections:
               - { name: title, label: "Big title", widget: string, required: false }
               - { name: text, label: "Intro paragraph", widget: text, required: false }
               - name: images
-                label: "Hero photos (4 across)"
+                label: "Hero photos (4 across, landscape; swipeable on phones)"
                 label_singular: photo
                 widget: list
                 required: false
@@ -738,6 +738,23 @@ collections:
               - { name: title, label: Heading, widget: string, required: false }
               - { name: lede, label: "Intro text", widget: text, required: false }
               - { name: buttonLabel, label: "Button text", widget: string, required: false }
+              - name: images
+                label: "Photos under the heading (4 across, swipeable on phones)"
+                label_singular: photo
+                widget: list
+                required: false
+                summary: "{{fields.alt}}"
+                fields:
+                  - { name: src, label: Photo, widget: image, required: false }
+                  - { name: alt, label: "Photo description (for screen readers)", widget: string, required: false }
+                  - name: objectPosition
+                    label: "Focal point"
+                    widget: select
+                    required: false
+                    options:
+                      - { label: "Center (default)", value: "50% 50%" }
+                      - { label: "Top (faces near the top)", value: "50% 0%" }
+                      - { label: "Upper third", value: "50% 30%" }
           - name: committees
             label: "Committees section"
             widget: object

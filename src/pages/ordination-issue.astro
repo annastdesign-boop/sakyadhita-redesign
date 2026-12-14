@@ -23,13 +23,14 @@ import ordinationPage from '../data/pages/ordination.json'
       <h1>{ordinationPage.hero.title}</h1>
       <p>{ordinationPage.hero.text}</p>
     </div>
-    <div class="ord-hero-imgs">
+    <div class="ord-hero-imgs photo-row">
       {
         ordinationPage.hero.images.map((img: any) => (
           <figure><img loading="lazy" src={img.src} alt={img.alt} style={img.objectPosition ? `object-position: ${img.objectPosition};` : undefined} /></figure>
         ))
       }
     </div>
+    <div class="photo-dots" aria-hidden="true"></div>
     <p class="marquee-credit">
       {ordinationPage.hero.credit.text + ' '}
       <a href={ordinationPage.hero.credit.linkHref} target="_blank" rel="noopener noreferrer">{ordinationPage.hero.credit.linkLabel}</a>
@@ -254,7 +255,12 @@ import ordinationPage from '../data/pages/ordination.json'
     }
   </script>
 
+  <script>
+    import '../scripts/photo-row'
+  </script>
+
   <style is:global>
+    /* Hero photos use the shared .photo-row style (global.css). */
     .ord-hero {
       position: relative;
       margin: 0;
@@ -278,23 +284,6 @@ import ordinationPage from '../data/pages/ordination.json'
       color: var(--ink-body); font-size: 18px;
       max-width: 62ch; line-height: 1.6; margin: 0 auto 24px;
     }
-    .ord-hero-imgs {
-      max-width: 1320px;
-      margin: 36px auto 0;
-      padding: 0 32px;
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 16px;
-    }
-    .ord-hero-imgs figure {
-      position: relative; margin: 0;
-      height: 360px;
-      border-radius: var(--r-lg);
-      overflow: hidden;
-    }
-    .ord-hero-imgs figure img {
-      width: 100%; height: 100%; object-fit: cover; display: block;
-    }
     .ord-hero .marquee-credit {
       margin-top: 24px;
       text-align: center;
@@ -308,15 +297,14 @@ import ordinationPage from '../data/pages/ordination.json'
       text-decoration: underline;
       text-underline-offset: 2px;
     }
+    @media (max-width: 640px) {
+      /* let the photo carousel run edge to edge, like on the Volunteer page */
+      .ord-hero .photo-row { margin-left: -32px; margin-right: -32px; }
+    }
     @media (max-width: 900px) {
-      .ord-hero-imgs { grid-template-columns: repeat(2, 1fr); gap: 8px; }
-      .ord-hero-imgs figure { height: 300px; }
       .ord-hero p { font-size: 16px; }
     }
-    @media (max-width: 520px) {
-      .ord-hero-imgs { grid-template-columns: 1fr; gap: 12px; padding: 0 20px; }
-      .ord-hero-imgs figure { height: auto; aspect-ratio: 16 / 9; }
-    }
+
 
     /* Overview */
     .overview {
