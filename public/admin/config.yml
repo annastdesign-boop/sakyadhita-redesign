@@ -1075,6 +1075,7 @@ collections:
         fields:
           - { name: f, label: "Photo", widget: image, required: false }
           - { name: yt, label: "…or YouTube video ID", widget: string, required: false }
+          - { name: vimeo, label: "…or Vimeo video", widget: string, required: false, hint: "e.g. 392386368 — for a private link like vimeo.com/392386368/ae4014b8f3 write 392386368?h=ae4014b8f3. Put the video's preview image in Photo." }
           - { name: caption, label: Caption, widget: string, required: false }
           - name: focus
             label: "Focal point"

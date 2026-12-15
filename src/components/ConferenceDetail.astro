@@ -36,7 +36,7 @@ type Conf = {
   subtitle?: string
   video?: { yt?: string; vimeo?: string; file?: string; title?: string; caption?: string; thumb?: string }
   coverage?: any
-  photos: { f?: string; yt?: string; caption: string; focus?: string }[]
+  photos: { f?: string; yt?: string; vimeo?: string; caption: string; focus?: string }[]
   materialsVisible?: boolean
   materials?: { chip: string; title: string; file: string; note?: string }[]
   notice?: string
@@ -92,8 +92,8 @@ const coverageItems: any[] = c.coverage ? (Array.isArray(c.coverage) ? c.coverag
 const isExternal = (href: string) => /^https?:\/\//i.test(href || '')
 const prevConfs = list.filter((x) => !x.upcoming && x.n !== c.n).slice(0, 3)
 const prevThumb = (x: Conf) => x.thumb ?? x.photos?.find((p) => p.f)?.f ?? x.heroImg ?? ''
-const nPhotos = c.photos?.filter((p) => !p.yt).length ?? 0
-const nVideos = c.photos?.filter((p) => p.yt).length ?? 0
+const nPhotos = c.photos?.filter((p) => !p.yt && !p.vimeo).length ?? 0
+const nVideos = c.photos?.filter((p) => p.yt || p.vimeo).length ?? 0
 
 const realMaterials = c.materialsVisible && c.materials?.length ? c.materials : null
 const MAT_COLORS = [
@@ -359,11 +359,12 @@ const MAT_COLORS = [
           </div>
           <div class="carousel" id="photo-carousel">
             {c.photos.map((p) =>
-              p.yt ? (
+              p.yt || p.vimeo ? (
                 <div
                   class="photo-tile video"
                   data-type="video"
                   data-yt={p.yt}
+                  data-vimeo={p.yt ? undefined : p.vimeo}
                   data-src={p.f ?? `https://img.youtube.com/vi/${p.yt}/hqdefault.jpg`}
                   data-caption={p.caption}
                   style={`background-image:url('${p.f ?? `https://img.youtube.com/vi/${p.yt}/hqdefault.jpg`}');`}
@@ -485,7 +486,7 @@ const MAT_COLORS = [
 
 <script>
   // ── Lightbox + inline video player (ported from the design prototype) ──
-  const lb: { items: { src: string; caption: string; yt: string }[]; idx: number; open: boolean } = {
+  const lb: { items: { src: string; caption: string; yt: string; vimeo: string }[]; idx: number; open: boolean } = {
     items: [],
     idx: 0,
     open: false,
@@ -510,6 +511,8 @@ const MAT_COLORS = [
     const it = lb.items[lb.idx]
     if (it.yt) {
       slot.innerHTML = `<iframe class="media-video" src="https://www.youtube.com/embed/${it.yt}?autoplay=1&rel=0" title="${it.caption}" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>`
+    } else if (it.vimeo) {
+      slot.innerHTML = `<iframe class="media-video" src="https://player.vimeo.com/video/${it.vimeo}${it.vimeo.includes('?') ? '&' : '?'}autoplay=1" title="${it.caption}" frameborder="0" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe>`
     } else {
       slot.innerHTML = `<img loading="lazy" class="media" src="${it.src}" alt="${it.caption}" />`
     }
@@ -560,13 +563,13 @@ const MAT_COLORS = [
     const tile = target.closest('#photo-carousel .photo-tile') as HTMLElement | null
     if (tile) {
       const tiles = [...document.querySelectorAll('#photo-carousel .photo-tile')] as HTMLElement[]
-      lb.items = tiles.map((t) => ({ src: t.dataset.src || '', caption: t.dataset.caption || '', yt: t.dataset.yt || '' }))
+      lb.items = tiles.map((t) => ({ src: t.dataset.src || '', caption: t.dataset.caption || '', yt: t.dataset.yt || '', vimeo: t.dataset.vimeo || '' }))
       openAt(tiles.indexOf(tile))
       return
     }
     if (target.closest('#photos-see-more')) {
       const tiles = [...document.querySelectorAll('#photo-carousel .photo-tile')] as HTMLElement[]
-      lb.items = tiles.map((t) => ({ src: t.dataset.src || '', caption: t.dataset.caption || '', yt: t.dataset.yt || '' }))
+      lb.items = tiles.map((t) => ({ src: t.dataset.src || '', caption: t.dataset.caption || '', yt: t.dataset.yt || '', vimeo: t.dataset.vimeo || '' }))
       openAt(0)
       return
     }
