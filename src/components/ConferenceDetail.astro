@@ -356,6 +356,8 @@ const MAT_COLORS = [
             </div>
           )}
           {playlist.length > 1 && (
+            <div class="cv-list-wrap">
+            <button class="cv-arrow prev" type="button" aria-label="Previous videos" disabled>←</button>
             <div class="cv-list" role="list" aria-label="More videos">
               {playlist.map((v) => (
                 <button
@@ -372,6 +374,8 @@ const MAT_COLORS = [
                   <span class="lb">{v.label}</span>
                 </button>
               ))}
+            </div>
+            <button class="cv-arrow next" type="button" aria-label="More videos">→</button>
             </div>
           )}
         </section>
@@ -592,10 +596,32 @@ const MAT_COLORS = [
     return `https://player.vimeo.com/video/${v}${v.includes('?') ? '&' : '?'}playsinline=1${autoplay ? '&autoplay=1' : ''}`
   }
 
-  // Video preview row: start scrolled so the video in the big player is visible
-  document.querySelectorAll('.cv-list').forEach((list) => {
+  // Video preview row: whole previews only, arrows page through them,
+  // and it starts on the page that holds the video in the big player.
+  document.querySelectorAll('.cv-list-wrap').forEach((wrap) => {
+    const list = wrap.querySelector('.cv-list') as HTMLElement
+    const prev = wrap.querySelector('.cv-arrow.prev') as HTMLButtonElement
+    const next = wrap.querySelector('.cv-arrow.next') as HTMLButtonElement
+    const sync = () => {
+      const im = list.querySelector('.cv-thumb .im') as HTMLElement | null
+      if (im) (wrap as HTMLElement).style.setProperty('--thumb-h', `${im.offsetHeight + 8}px`)
+      const max = list.scrollWidth - list.clientWidth
+      wrap.classList.toggle('no-scroll', max <= 2)
+      prev.disabled = list.scrollLeft <= 2
+      next.disabled = list.scrollLeft >= max - 2
+    }
+    prev.addEventListener('click', () => list.scrollBy({ left: -list.clientWidth, behavior: 'smooth' }))
+    next.addEventListener('click', () => list.scrollBy({ left: list.clientWidth, behavior: 'smooth' }))
+    list.addEventListener('scroll', sync, { passive: true })
+    window.addEventListener('resize', sync)
     const cur = list.querySelector('.cv-thumb.is-current') as HTMLElement | null
-    if (cur) (list as HTMLElement).scrollLeft = cur.offsetLeft - (list as HTMLElement).offsetLeft - ((list as HTMLElement).clientWidth - cur.clientWidth) / 2
+    if (cur) {
+      const page = Math.floor((cur.offsetLeft - list.offsetLeft) / list.clientWidth)
+      list.style.scrollBehavior = 'auto'
+      list.scrollLeft = page * (list.clientWidth + 14)
+      list.style.scrollBehavior = ''
+    }
+    sync()
   })
 
   // Phones: load the conference video player directly so one tap plays it
@@ -1260,7 +1286,8 @@ const MAT_COLORS = [
     background: linear-gradient(180deg, transparent 55%, rgba(22,3,79,.35));
     pointer-events: none;
   }
-  .cv-stage.is-playing { cursor: default; }
+  .cv-stage { background-color: #000; }
+  .cv-stage.is-playing { cursor: default; background-image: none !important; }
   .cv-stage.is-playing::after { display: none; }
   .cv-play {
     position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
@@ -1285,13 +1312,31 @@ const MAT_COLORS = [
   .cv-native { display: block; width: 100%; background: #000; }
 
   /* Row of video previews under the big player */
-  .cv-list {
-    display: flex; gap: 14px; overflow-x: auto; scroll-snap-type: x proximity;
-    max-width: 880px; margin: 16px auto 0; padding: 4px 2px 12px;
-    scrollbar-width: thin;
+  .cv-list-wrap {
+    max-width: 880px; margin: 16px auto 0;
+    display: flex; align-items: flex-start; gap: 10px;
   }
+  .cv-list {
+    --per: 4; --gap: 14px;
+    flex: 1; min-width: 0;
+    display: grid; grid-auto-flow: column; gap: var(--gap);
+    grid-auto-columns: calc((100% - (var(--per) - 1) * var(--gap)) / var(--per));
+    overflow-x: auto; scroll-snap-type: x mandatory; scroll-behavior: smooth;
+    padding: 4px 4px 6px; scrollbar-width: none;
+  }
+  .cv-list::-webkit-scrollbar { display: none; }
+  .cv-arrow {
+    flex: 0 0 40px; height: 40px; margin-top: calc(var(--thumb-h, 52px) / 2 - 16px);
+    border-radius: 50%; border: 1px solid var(--border); background: #fff;
+    color: var(--ink); font-size: 18px; cursor: pointer;
+    box-shadow: var(--shadow-sm, 0 1px 3px rgba(0,0,0,.08));
+    transition: background .15s, opacity .15s;
+  }
+  .cv-arrow:hover:not(:disabled) { background: var(--bg-section); color: var(--purple); }
+  .cv-arrow:disabled { opacity: .3; cursor: default; }
+  .cv-list-wrap.no-scroll .cv-arrow { display: none; }
   .cv-thumb {
-    flex: 0 0 168px; scroll-snap-align: start;
+    scroll-snap-align: start; min-width: 0;
     display: flex; flex-direction: column; gap: 8px;
     background: none; border: 0; padding: 0; cursor: pointer; text-align: left;
     font: inherit; color: var(--ink-2);
@@ -1317,7 +1362,11 @@ const MAT_COLORS = [
     display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
   }
   .cv-thumb.is-current .lb { color: var(--purple); }
-  @media (max-width: 760px) { .cv-thumb { flex-basis: 140px; } }
+  @media (max-width: 760px) {
+    .cv-list { --per: 2; --gap: 10px; }
+    .cv-list-wrap { gap: 6px; }
+    .cv-arrow { flex-basis: 32px; height: 32px; font-size: 15px; }
+  }
 
   /* Photos */
   .photos-head {
