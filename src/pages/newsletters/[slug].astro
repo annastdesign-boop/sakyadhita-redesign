@@ -23,6 +23,7 @@ const { issue, prev, next, all } = Astro.props as any
 const label = (i: any) => (i.vol || i.title).replace(' · ', ', ').replace(/VOL/, 'Vol.').replace(/NO/, 'No.')
 const volLabel = label(issue)
 const embed = `https://archive.org/embed/${issue.archive}`
+const coverThumb = `https://archive.org/services/img/${issue.archive}`
 const details = `https://archive.org/details/${issue.archive}`
 const download = `https://archive.org/download/${issue.archive}/${issue.archive}.pdf`
 const more = all.filter((x: any) => x.slug !== issue.slug).reverse().slice(0, 4)
@@ -54,13 +55,19 @@ const more = all.filter((x: any) => x.slug !== issue.slug).reverse().slice(0, 4)
 
   <section class="nl-reader-section">
     <div class="shell">
-      <div class="nl-reader">
+      <link rel="preconnect" href="https://archive.org" />
+      <div class="nl-reader" data-nl-reader>
         <iframe
           src={embed}
           title={`Sakyadhita Newsletter ${volLabel} (${issue.year}): page-turning reader`}
-          loading="lazy"
           allowfullscreen
         ></iframe>
+        <!-- Shown instantly while archive.org prepares the pages (its first
+             load of an issue takes a few seconds); fades out once ready. -->
+        <div class="nl-loading" aria-hidden="true">
+          <img src={coverThumb} alt="" />
+          <span class="nl-loading-msg"><span class="spin"></span>Opening the newsletter…</span>
+        </div>
       </div>
       <nav class="nl-issue-nav" aria-label="Other issues">
         {prev ? <a href={`/newsletters/${prev.slug}`}>← {label(prev)} ({prev.year})</a> : <span></span>}
@@ -93,6 +100,16 @@ const more = all.filter((x: any) => x.slug !== issue.slug).reverse().slice(0, 4)
     </section>
   )}
 
+  <script>
+    // Hide the cover placeholder once archive.org's reader has had time to
+    // draw its first pages (the iframe's load fires before the pages appear).
+    document.querySelectorAll<HTMLElement>('[data-nl-reader]').forEach((box) => {
+      const ready = () => box.classList.add('is-ready')
+      box.querySelector('iframe')?.addEventListener('load', () => setTimeout(ready, 2800))
+      setTimeout(ready, 7000) // in case load fired before this ran
+    })
+  </script>
+
   <style>
     .nl-issue-hero { padding-bottom: 40px; }
     .nl-issue-hero .lede { max-width: 70ch; }
@@ -107,7 +124,25 @@ const more = all.filter((x: any) => x.slug !== issue.slug).reverse().slice(0, 4)
       height: min(82vh, 900px);
       min-height: 520px;
     }
+    .nl-reader { position: relative; }
     .nl-reader iframe { width: 100%; height: 100%; border: 0; display: block; }
+    .nl-loading {
+      position: absolute; inset: 0; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 22px;
+      background: #1d1a26; pointer-events: none; transition: opacity .5s ease;
+    }
+    .nl-loading img {
+      height: 62%; max-width: 80%; object-fit: contain; border-radius: 3px;
+      box-shadow: 0 18px 40px rgba(0,0,0,.45); background: #fff;
+    }
+    .nl-loading-msg { display: flex; align-items: center; gap: 10px; color: rgba(255,255,255,.8); font-size: 14.5px; font-weight: 500; }
+    .nl-loading .spin {
+      width: 16px; height: 16px; border-radius: 50%;
+      border: 2px solid rgba(255,255,255,.25); border-top-color: #fff;
+      animation: nl-spin .8s linear infinite;
+    }
+    @keyframes nl-spin { to { transform: rotate(360deg); } }
+    .nl-reader.is-ready .nl-loading { opacity: 0; }
 
     .nl-issue-nav {
       display: flex; justify-content: space-between; gap: 16px;
