@@ -34,9 +34,9 @@ type Conf = {
   noPhotoCredit?: boolean
   hideCoverage?: boolean
   subtitle?: string
-  video?: { yt?: string; vimeo?: string; file?: string; title?: string; caption?: string; thumb?: string }
+  video?: { yt?: string; vimeo?: string; file?: string; title?: string; caption?: string; thumb?: string; label?: string }
   coverage?: any
-  photos: { f?: string; yt?: string; vimeo?: string; caption: string; focus?: string }[]
+  photos: { f?: string; yt?: string; vimeo?: string; caption: string; focus?: string; title?: string; label?: string }[]
   materialsVisible?: boolean
   materials?: { chip: string; title: string; file: string; note?: string }[]
   notice?: string
@@ -92,8 +92,32 @@ const coverageItems: any[] = c.coverage ? (Array.isArray(c.coverage) ? c.coverag
 const isExternal = (href: string) => /^https?:\/\//i.test(href || '')
 const prevConfs = list.filter((x) => !x.upcoming && x.n !== c.n).slice(0, 3)
 const prevThumb = (x: Conf) => x.thumb ?? x.photos?.find((p) => p.f)?.f ?? x.heroImg ?? ''
-const nPhotos = c.photos?.filter((p) => !p.yt && !p.vimeo).length ?? 0
-const nVideos = c.photos?.filter((p) => p.yt || p.vimeo).length ?? 0
+/* Videos: the big player + (when there are more) a row of clickable previews
+   under it. Gallery videos then live in that row instead of the photo grid. */
+const ytThumb = (id: string) => `https://img.youtube.com/vi/${id}/hqdefault.jpg`
+const galleryVideos = (c.photos ?? []).filter((p) => p.yt || p.vimeo)
+const mainVid = c.video && (c.video.yt || c.video.vimeo) && !c.video.file ? c.video : null
+const sameVid = (a: any, b: any) => (a.yt && a.yt === b.yt) || (a.vimeo && a.vimeo === b.vimeo)
+const playlist: { yt?: string; vimeo?: string; thumb: string; label: string; caption: string; title: string }[] =
+  mainVid && galleryVideos.length
+    ? [
+        ...(galleryVideos.some((v) => sameVid(v, mainVid)) ? [] : [mainVid]),
+        ...galleryVideos,
+      ].map((v: any) => {
+        const isMain = sameVid(v, mainVid)
+        return {
+          yt: v.yt,
+          vimeo: v.yt ? undefined : v.vimeo,
+          thumb: (isMain ? mainVid.thumb : undefined) ?? v.f ?? v.thumb ?? (v.yt ? ytThumb(v.yt) : ''),
+          label: v.label ?? (v === mainVid ? mainVid.title ?? '' : v.caption ?? v.title ?? ''),
+          caption: isMain ? mainVid.caption ?? '' : '',
+          title: isMain ? mainVid.title ?? '' : v.title ?? mainVid.title ?? '',
+        }
+      })
+    : []
+const galleryItems = playlist.length ? (c.photos ?? []).filter((p) => !p.yt && !p.vimeo) : (c.photos ?? [])
+const nPhotos = galleryItems.filter((p) => !p.yt && !p.vimeo).length
+const nVideos = galleryItems.filter((p) => p.yt || p.vimeo).length
 
 const realMaterials = c.materialsVisible && c.materials?.length ? c.materials : null
 const MAT_COLORS = [
@@ -331,12 +355,31 @@ const MAT_COLORS = [
               <button class="cv-play" type="button" aria-label="Play video" />
             </div>
           )}
+          {playlist.length > 1 && (
+            <div class="cv-list" role="list" aria-label="More videos">
+              {playlist.map((v) => (
+                <button
+                  type="button"
+                  role="listitem"
+                  class:list={['cv-thumb', sameVid(v, mainVid) && 'is-current']}
+                  data-yt={v.yt}
+                  data-vimeo={v.vimeo}
+                  data-title={v.title}
+                  data-caption={v.caption}
+                  aria-label={`Play: ${v.label}`}
+                >
+                  <span class="im" style={`background-image:url('${v.thumb}');`}><span class="pl" /></span>
+                  <span class="lb">{v.label}</span>
+                </button>
+              ))}
+            </div>
+          )}
         </section>
       )
     }
 
     {
-      !c.upcoming && c.photos?.length > 0 && (
+      !c.upcoming && galleryItems.length > 0 && (
         <section class="photos-block">
           <div class="photos-head">
             <div class="left">
@@ -358,7 +401,7 @@ const MAT_COLORS = [
             </div>
           </div>
           <div class="carousel" id="photo-carousel">
-            {c.photos.map((p) =>
+            {galleryItems.map((p) =>
               p.yt || p.vimeo ? (
                 <div
                   class="photo-tile video"
@@ -549,6 +592,12 @@ const MAT_COLORS = [
     return `https://player.vimeo.com/video/${v}${v.includes('?') ? '&' : '?'}playsinline=1${autoplay ? '&autoplay=1' : ''}`
   }
 
+  // Video preview row: start scrolled so the video in the big player is visible
+  document.querySelectorAll('.cv-list').forEach((list) => {
+    const cur = list.querySelector('.cv-thumb.is-current') as HTMLElement | null
+    if (cur) (list as HTMLElement).scrollLeft = cur.offsetLeft - (list as HTMLElement).offsetLeft - ((list as HTMLElement).clientWidth - cur.clientWidth) / 2
+  })
+
   // Phones: load the conference video player directly so one tap plays it
   if (window.matchMedia('(max-width: 760px)').matches) {
     document.querySelectorAll('.cv-stage[data-yt], .cv-stage[data-vimeo]').forEach((cv) => {
@@ -571,6 +620,23 @@ const MAT_COLORS = [
       const tiles = [...document.querySelectorAll('#photo-carousel .photo-tile')] as HTMLElement[]
       lb.items = tiles.map((t) => ({ src: t.dataset.src || '', caption: t.dataset.caption || '', yt: t.dataset.yt || '', vimeo: t.dataset.vimeo || '' }))
       openAt(0)
+      return
+    }
+    const pick = target.closest('.cv-thumb') as HTMLElement | null
+    if (pick) {
+      const stage = document.querySelector('.conf-video .cv-stage') as HTMLElement | null
+      if (!stage) return
+      if (pick.dataset.yt) { stage.dataset.yt = pick.dataset.yt; delete stage.dataset.vimeo }
+      else { stage.dataset.vimeo = pick.dataset.vimeo || ''; delete stage.dataset.yt }
+      stage.innerHTML = `<iframe class="cv-frame" src="${playerSrc(stage, true)}" title="${pick.getAttribute('aria-label') || 'Video'}" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen></iframe>`
+      stage.classList.add('is-playing')
+      document.querySelectorAll('.cv-thumb.is-current').forEach((t) => t.classList.remove('is-current'))
+      pick.classList.add('is-current')
+      const title = document.querySelector('.conf-video .cv-title')
+      if (title && pick.dataset.title) title.textContent = pick.dataset.title
+      if (window.innerWidth <= 760 || stage.getBoundingClientRect().top < 0) {
+        stage.scrollIntoView({ behavior: 'smooth', block: 'center' })
+      }
       return
     }
     const cv = target.closest('.cv-stage') as HTMLElement | null
@@ -1217,6 +1283,41 @@ const MAT_COLORS = [
   }
   .cv-frame { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
   .cv-native { display: block; width: 100%; background: #000; }
+
+  /* Row of video previews under the big player */
+  .cv-list {
+    display: flex; gap: 14px; overflow-x: auto; scroll-snap-type: x proximity;
+    max-width: 880px; margin: 16px auto 0; padding: 4px 2px 12px;
+    scrollbar-width: thin;
+  }
+  .cv-thumb {
+    flex: 0 0 168px; scroll-snap-align: start;
+    display: flex; flex-direction: column; gap: 8px;
+    background: none; border: 0; padding: 0; cursor: pointer; text-align: left;
+    font: inherit; color: var(--ink-2);
+  }
+  .cv-thumb .im {
+    position: relative; display: block; aspect-ratio: 16/9; border-radius: 10px;
+    background-size: cover; background-position: center; background-color: #1d1a26;
+    outline: 2px solid transparent; outline-offset: 2px; transition: outline-color .15s, transform .15s;
+  }
+  .cv-thumb:hover .im { transform: translateY(-2px); }
+  .cv-thumb.is-current .im { outline-color: var(--purple); }
+  .cv-thumb .pl {
+    position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+    width: 34px; height: 34px; border-radius: 50%; background: rgba(22,3,79,.82);
+  }
+  .cv-thumb .pl::after {
+    content: ""; position: absolute; left: 50%; top: 50%; transform: translate(-35%, -50%);
+    border-left: 10px solid #fff; border-top: 6px solid transparent; border-bottom: 6px solid transparent;
+  }
+  .cv-thumb.is-current .pl { background: var(--purple); }
+  .cv-thumb .lb {
+    font-size: 13px; line-height: 1.3; font-weight: 600;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  }
+  .cv-thumb.is-current .lb { color: var(--purple); }
+  @media (max-width: 760px) { .cv-thumb { flex-basis: 140px; } }
 
   /* Photos */
   .photos-head {
