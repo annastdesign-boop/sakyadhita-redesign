@@ -1061,6 +1061,7 @@ collections:
         collapsed: true
         fields:
           - { name: yt, label: "YouTube video ID", widget: string, required: false, hint: "The part after watch?v= — e.g. IRr-CQYdQ8o" }
+          - { name: vimeo, label: "…or Vimeo video", widget: string, required: false, hint: "The numbers from the Vimeo link, e.g. 392386368 — for a private link like vimeo.com/392386368/ae4014b8f3 write 392386368?h=ae4014b8f3. Also add a Preview image." }
           - { name: file, label: "…or upload a video file (mp4)", widget: file, required: false, hint: "If both are set, the uploaded file wins" }
           - { name: title, label: Title, widget: string, required: false }
           - { name: caption, label: "Caption (e.g. SARAWAK · JUNE 2025)", widget: string, required: false }

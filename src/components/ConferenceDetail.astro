@@ -34,7 +34,7 @@ type Conf = {
   noPhotoCredit?: boolean
   hideCoverage?: boolean
   subtitle?: string
-  video?: { yt?: string; file?: string; title?: string; caption?: string; thumb?: string }
+  video?: { yt?: string; vimeo?: string; file?: string; title?: string; caption?: string; thumb?: string }
   coverage?: any
   photos: { f?: string; yt?: string; caption: string; focus?: string }[]
   materialsVisible?: boolean
@@ -310,7 +310,7 @@ const MAT_COLORS = [
     }
 
     {
-      !c.upcoming && (c.video?.yt || c.video?.file) && (
+      !c.upcoming && (c.video?.yt || c.video?.vimeo || c.video?.file) && (
         <section class="conf-video">
           <div class="cv-head">
             <div class="eyebrow">{ord(c.n).toUpperCase()} INTERNATIONAL CONFERENCE</div>
@@ -324,6 +324,7 @@ const MAT_COLORS = [
             <div
               class="cv-stage"
               data-yt={c.video.yt}
+              data-vimeo={c.video.yt ? undefined : c.video.vimeo}
               style={`background-image:url('${c.video.thumb ?? `https://img.youtube.com/vi/${c.video.yt}/maxresdefault.jpg`}');`}
             >
               {c.video.caption && <span class="cv-caption">{c.video.caption}</span>}
@@ -533,11 +534,23 @@ const MAT_COLORS = [
     document.body.style.overflow = ''
   }
 
+  /** Player address for the big highlight video: YouTube, or Vimeo
+      (stored as "123456789" or "123456789?h=privatehash"). */
+  function playerSrc(el: HTMLElement, autoplay: boolean) {
+    if (el.dataset.yt) {
+      return autoplay
+        ? `https://www.youtube.com/embed/${el.dataset.yt}?autoplay=1&rel=0`
+        : `https://www.youtube-nocookie.com/embed/${el.dataset.yt}?rel=0&playsinline=1`
+    }
+    const v = el.dataset.vimeo || ''
+    return `https://player.vimeo.com/video/${v}${v.includes('?') ? '&' : '?'}playsinline=1${autoplay ? '&autoplay=1' : ''}`
+  }
+
   // Phones: load the conference video player directly so one tap plays it
   if (window.matchMedia('(max-width: 760px)').matches) {
-    document.querySelectorAll('.cv-stage[data-yt]').forEach((cv) => {
+    document.querySelectorAll('.cv-stage[data-yt], .cv-stage[data-vimeo]').forEach((cv) => {
       const el = cv as HTMLElement
-      el.innerHTML = `<iframe class="cv-frame" src="https://www.youtube-nocookie.com/embed/${el.dataset.yt}?rel=0&playsinline=1" title="Conference highlights" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>`
+      el.innerHTML = `<iframe class="cv-frame" src="${playerSrc(el, false)}" title="Conference highlights" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen></iframe>`
       el.classList.add('is-playing')
     })
   }
@@ -558,8 +571,8 @@ const MAT_COLORS = [
       return
     }
     const cv = target.closest('.cv-stage') as HTMLElement | null
-    if (cv && cv.dataset.yt && !cv.classList.contains('is-playing')) {
-      cv.innerHTML = `<iframe class="cv-frame" src="https://www.youtube.com/embed/${cv.dataset.yt}?autoplay=1&rel=0" title="Conference highlights" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>`
+    if (cv && (cv.dataset.yt || cv.dataset.vimeo) && !cv.classList.contains('is-playing')) {
+      cv.innerHTML = `<iframe class="cv-frame" src="${playerSrc(cv, true)}" title="Conference highlights" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen></iframe>`
       cv.classList.add('is-playing')
       return
     }

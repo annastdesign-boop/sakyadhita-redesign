@@ -22,10 +22,6 @@
   ],
   "photos": [
     {
-      "yt": "YGxVoV13hg8",
-      "caption": "18th Sakyadhita Conference — Seoul 2023"
-    },
-    {
       "f": "https://www.buddhistdoor.net/wp-content/uploads/2023/07/001-3.jpg",
       "caption": "Monastics gather for the opening of the 18th Conference"
     },
@@ -62,5 +58,10 @@
       "file": "/uploads/publication-2023-brochure-18th-sakyadhita-seoul-.pdf",
       "note": "PDF"
     }
-  ]
+  ],
+  "video": {
+    "yt": "YGxVoV13hg8",
+    "title": "Glimpse of the 18th Sakyadhita Conference in Seoul, Korea",
+    "caption": "SEOUL · JUNE 2023"
+  }
 }

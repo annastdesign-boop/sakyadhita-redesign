@@ -11,6 +11,18 @@
   "notice": "",
   "photos": [
     {
+      "yt": "hQyHoiQA850",
+      "caption": "16th Sakyadhita Conference, Australia (Bhikkhuni Magazine)"
+    },
+    {
+      "yt": "bmlDTAZCjnU",
+      "caption": "Highlights from the 2019 Sakyadhita Conference (Sravasti Abbey)"
+    },
+    {
+      "yt": "ahor5QO9Qww",
+      "caption": "Sakyadhita Conference 2019: impressions and outcomes (Beyond the Temple)"
+    },
+    {
       "f": "/uploads/Sakyadhita_2019__conference_australia_nuns_lama_lekshe_tsomo.jpg",
       "yt": "",
       "caption": "Bhikkhunis bowing, Blue Mountains 2019"
@@ -30,5 +42,11 @@
       "href": "https://bmimc.org.au/sakydhita-comes-to-the-blue-mountains/",
       "img": "https://bmimc.org.au/wp/wp-content/uploads/2019/08/sunims_bowing.jpg"
     }
-  ]
+  ],
+  "video": {
+    "yt": "9mZfcWA9h1E",
+    "title": "16th Sakyadhita Conference video",
+    "caption": "BLUE MOUNTAINS, AUSTRALIA · JUNE 2019",
+    "thumb": "https://img.youtube.com/vi/9mZfcWA9h1E/hqdefault.jpg"
+  }
 }
